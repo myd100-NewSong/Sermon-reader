@@ -1,12 +1,13 @@
 <!doctype html>
 <html lang="ko"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>설교 낭독기</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Gowun+Dodum&display=swap" rel="stylesheet">
+<title>나의 설교 원고를 너가 읽어준다</title>
 <style>
 :root{--bg:#faf8f4;--fg:#222;--card:#fff;--ac:#2f5d8a;--hl:#ffe08a;--bd:#d9d5cc}
 @media(prefers-color-scheme:dark){:root{--bg:#181a1d;--fg:#e8e6e1;--card:#23262a;--ac:#7fb0e0;--hl:#6b5a14;--bd:#3a3d42}}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.6 -apple-system,"Apple SD Gothic Neo","Noto Sans KR",sans-serif;padding-bottom:170px}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.6 "Gowun Dodum",-apple-system,"Apple SD Gothic Neo","Noto Sans KR",sans-serif;padding-bottom:170px}
 header{padding:14px 16px 0;max-width:900px;margin:auto}h1{font-size:20px;margin:0}
 main{max-width:900px;margin:auto;padding:10px 16px}
 details{background:var(--card);border:1px solid var(--bd);border-radius:10px;padding:8px 12px;margin-bottom:10px}
@@ -21,9 +22,9 @@ button.p{background:var(--ac);color:#fff;border-color:var(--ac)}
 #bar{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--bd);padding:8px 12px calc(8px + env(safe-area-inset-bottom))}
 #bar>div{max-width:900px;margin:auto}#st{font-size:13px;min-height:20px;opacity:.85}
 #pg{width:100%;height:6px;display:none}.ctl{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;margin-top:6px}
-.ctl button{flex:1 1 auto;min-width:56px}.hide{display:none!important}.small{font-size:13px;opacity:.8}
+.ctl button{flex:1 1 auto;min-width:56px}#fix{position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:10;display:flex;align-items:center;justify-content:center;padding:16px}#fix .box{background:var(--card);border-radius:12px;padding:14px;width:100%;max-width:640px}.hide{display:none!important}.small{font-size:13px;opacity:.8}
 </style></head><body>
-<header><h1>🎙 설교 낭독기</h1></header>
+<header><h1>🎙 나의 설교 원고를 너가 읽어준다 <span class="small">v0.0.1</span></h1></header>
 <main>
 <details id="set"><summary>⚙ 설정 · 발음 사전</summary>
 <div class="row"><label>음성 엔진
@@ -37,26 +38,30 @@ button.p{background:var(--ac);color:#fff;border-color:var(--ac)}
 <label>글자 크기 <input type="range" id="size" min="15" max="34" step="1"></label></div>
 <label>발음 교정 사전 <span class="small">(한 줄에 하나, 화면 글자=읽는 발음 · 예: 룻기=루끼)</span></label>
 <textarea id="dict" spellcheck="false"></textarea>
+<label>자동 교정 사전 <span class="small">(자주 틀리는 글자, 한 줄에 하나: 오타=바른말 · 예: 몇일=며칠)</span></label>
+<textarea id="typo" spellcheck="false" style="min-height:70px;font-size:14px"></textarea>
+<div class="row"><label>더 정밀한 맞춤법 검사 Claude API 키 <span class="small">(선택 · 없어도 기본 규칙+교정 사전으로 교정됩니다 · 이 기기에만 저장, 사용량만큼 과금)</span><br><input id="akey" type="password" autocomplete="off" style="width:100%" placeholder="sk-ant-..."></label></div>
 <div class="small">iPhone은 무음 스위치를 꺼야 Supertonic 소리가 납니다. 모델 주소 직접 지정(선택): <input id="base" style="width:100%" placeholder="비워두면 자동"></div>
 </details>
 <section id="edV"><textarea id="txt" placeholder="여기에 설교 원고를 붙여넣으세요. 자동 저장됩니다."></textarea>
-<div class="row"><button class="p" id="toRd">▶ 낭독 화면으로</button><button id="clr">원고 지우기</button><span class="small" id="cnt"></span></div></section>
+<div class="row"><button class="p" id="toRd">▶ 낭독 화면으로</button><button id="spAll">✔ 맞춤법 확인 후 저장</button><button id="clr">원고 지우기</button><span class="small" id="cnt"></span></div></section>
 <section id="rdV" class="hide"><div id="reader"></div></section>
 </main>
 <div id="bar"><div><progress id="pg" max="100"></progress><div id="st"></div>
-<div class="ctl"><button id="bPrev">⏮ 이전</button><button class="p" id="bPlay">▶ 재생</button><button id="bPause">⏸ 일시정지</button><button id="bStop">⏹ 정지</button><button id="bNext">다음 ⏭</button><button id="bEdit" class="hide">✏ 편집</button></div></div></div>
+<div class="ctl"><button id="bPrev">⏮ 이전</button><button class="p" id="bPlay">▶ 재생</button><button id="bPause">⏸ 일시정지</button><button id="bStop">⏹ 정지</button><button id="bNext">다음 ⏭</button><button id="bFix" class="hide">✏ 이 문장 수정</button><button id="bEdit" class="hide">📝 전체 편집</button></div></div></div>
+<div id="fix" class="hide"><div class="box"><b>문장 수정</b> <span class="small" id="fixN"></span><textarea id="fixT" rows="5"></textarea><div class="row"><button id="fPrev">◀ 앞 문장</button><button id="fNext">뒤 문장 ▶</button></div><div id="ask" class="row hide"><b>맞춤법을 확인해서 저장할까요?</b><button class="p" id="aYes">맞춤법 확인</button><button id="aNo">그대로 저장</button><button id="aBack">돌아가기</button></div><div class="small" id="fixMsg"></div><div class="row"><button class="p" id="fGo">저장 후 이어듣기</button><button id="fSave">저장</button><button id="fCancel">취소</button></div></div></div>
 <script>
 const $=s=>document.querySelector(s),IOS=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
 const LS={g(k,d){try{const v=localStorage.getItem(k);return v===null?d:JSON.parse(v)}catch{return d}},s(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch{}}};
-const S=Object.assign({engine:IOS?'web':'st',voice:'M2',steps:'5',wvoice:'',speed:1,gap:500,size:20,dict:'룻기=루끼',base:''},LS.g('sm_set',{}));
+const S=Object.assign({engine:IOS?'web':'st',voice:'M2',steps:'5',wvoice:'',speed:1,gap:500,size:20,dict:'룻기=루끼',base:'',akey:'',typo:''},LS.g('sm_set',{}));
 const save=()=>LS.s('sm_set',S);
 const MODEL='/onnx/',REVS=['https://huggingface.co/supertone-oss-archive/supertonic-3/resolve/aafc6e32416a594460b32413efc49d7fe4ce6d46','https://huggingface.co/Supertone/supertonic-3/resolve/3cadd1ee6394adea1bd021217a0e650ede09a323','https://huggingface.co/jiangzhuo9357/supertonic-3/resolve/main'];
 function status(m,p){$('#st').textContent=m||'';const g=$('#pg');if(p==null)g.style.display='none';else{g.style.display='block';g.value=p}}
 // ---------- 설정 UI ----------
-for(const k of ['engine','voice','steps','speed','gap','size','base'])$('#'+k).value=S[k];
+for(const k of ['engine','voice','steps','speed','gap','size','base','akey','typo'])$('#'+k).value=S[k];
 $('#dict').value=S.dict;
 function applyUI(){$('#stOpt').classList.toggle('hide',S.engine!=='st');$('#webOpt').classList.toggle('hide',S.engine!=='web');$('#spv').textContent=(+S.speed).toFixed(2)+'x';$('#reader').style.fontSize=S.size+'px';$('#txt').style.fontSize=Math.max(16,S.size-2)+'px'}
-for(const k of ['engine','voice','steps','speed','gap','size','base','dict'])$('#'+k).addEventListener('input',e=>{S[k]=e.target.value;save();applyUI();if(k!=='size'&&k!=='gap')cache.clear()});
+for(const k of ['engine','voice','steps','speed','gap','size','base','akey','typo','dict'])$('#'+k).addEventListener('input',e=>{S[k]=e.target.value;save();applyUI();if(k!=='size'&&k!=='gap')cache.clear()});
 applyUI();
 // ---------- 원고 저장 · 분할 ----------
 $('#txt').value=LS.g('sm_text','');
@@ -65,17 +70,20 @@ let tm;$('#txt').addEventListener('input',()=>{cnt();clearTimeout(tm);tm=setTime
 $('#clr').onclick=()=>{if(confirm('원고를 모두 지울까요?')){$('#txt').value='';LS.s('sm_text','');cnt()}};
 const MAX=110;
 function splitLong(s){if(s.length<=MAX)return[s];const tk=s.match(/\S+[,，;；:、]?\s*|\s+/g)||[s],o=[];let c='';for(const t of tk){if(c&&(c+t).length>MAX){o.push(c);c=''}c+=t}if(c)o.push(c);return o}
-let units=[];
-function buildReader(){const R=$('#reader');R.innerHTML='';units=[];
- for(const line of $('#txt').value.replace(/\r/g,'').split('\n')){if(!line.trim())continue;const p=document.createElement('p');
-  for(const s of line.match(/[^.!?…。！？]+(?:[.!?…。！？]+["'”’」』)\]]*)?\s*/g)||[line])for(const u of splitLong(s)){const sp=document.createElement('span');sp.className='s';sp.textContent=u;sp.dataset.i=units.length;units.push({t:u,el:sp});p.appendChild(sp)}
+let units=[],LINES=[];
+function buildReader(){const R=$('#reader');R.innerHTML='';units=[];LINES=$('#txt').value.replace(/\r/g,'').split('\n');
+ for(let li=0;li<LINES.length;li++){const line=LINES[li];if(!line.trim())continue;const p=document.createElement('p');
+  for(const s of line.match(/[^.!?…。！？]+(?:[.!?…。！？]+["'”’」』)\]]*)?\s*/g)||[line])for(const u of splitLong(s)){const sp=document.createElement('span');sp.className='s';sp.textContent=u;sp.dataset.i=units.length;units.push({t:u,el:sp,ln:li});p.appendChild(sp)}
   R.appendChild(p)}}
 $('#reader').addEventListener('click',e=>{const s=e.target.closest('.s');if(s)play(+s.dataset.i)});
-function show(rd){$('#edV').classList.toggle('hide',rd);$('#rdV').classList.toggle('hide',!rd);$('#bEdit').classList.toggle('hide',!rd)}
+function show(rd){$('#edV').classList.toggle('hide',rd);$('#rdV').classList.toggle('hide',!rd);$('#bEdit').classList.toggle('hide',!rd);$('#bFix').classList.toggle('hide',!rd)}
 $('#toRd').onclick=()=>{if(!$('#txt').value.trim())return status('원고를 먼저 붙여넣어 주세요.');LS.s('sm_text',$('#txt').value);stop();buildReader();show(true);status('문장을 누르면 그 문장부터 읽습니다.')};
 $('#bEdit').onclick=()=>{stop();show(false)};
 // ---------- 발음 사전 ----------
-function pron(t){const L=S.dict.split('\n').map(l=>l.trim()).filter(l=>l&&!l.startsWith('#')&&l.includes('=')).map(l=>{const i=l.indexOf('=');return[l.slice(0,i).trim(),l.slice(i+1).trim()]}).filter(x=>x[0]).sort((a,b)=>b[0].length-a[0].length);for(const[a,b]of L)t=t.split(a).join(b);return t}
+function pron(t){const L=S.dict.split('\n').map(l=>l.trim()).filter(l=>l&&!l.startsWith('#')&&l.includes('=')).map(l=>{const i=l.indexOf('=');return[l.slice(0,i).trim(),l.slice(i+1).trim()]}).filter(x=>x[0]).sort((a,b)=>b[0].length-a[0].length);for(const[a,b]of L)t=t.split(a).join(b);return nums(t)}
+const N1=['','한','두','세','네','다섯','여섯','일곱','여덟','아홉'],N10=['','열','스물','서른','마흔','쉰','예순','일흔','여든','아흔'],CNT='가지|명|개|사람|마리|곳|권|살|시간|차례|군데|그루|송이|켤레|바퀴|가정|형제|제자';
+function nat(n){return n===20?'스무':N10[Math.floor(n/10)]+N1[n%10]}
+function nums(t){return t.replace(new RegExp('(^|[^0-9])([1-9][0-9]?)(?![0-9])\\s*(?=(?:'+CNT+'))','g'),(m,p,d)=>p+nat(+d)+' ')}
 // ---------- Supertonic 엔진 ----------
 const ST={ready:false,voices:{}};
 function loadScript(u){return new Promise((ok,no)=>{const s=document.createElement('script');s.src=u;s.onload=ok;s.onerror=no;document.head.appendChild(s)})}
@@ -138,6 +146,34 @@ function pause(){if(!playing||paused)return;paused=true;S.engine==='st'?ctx.susp
 function resume(){paused=false;S.engine==='st'?ctx&&ctx.resume():speechSynthesis.resume()}
 $('#bPlay').onclick=()=>{if(paused)resume();else if(!playing)play(cur)};
 $('#bPause').onclick=pause;$('#bStop').onclick=stop;
+// ---------- 낭독 중 문장 수정 ----------
+let ed=0,edWas=false,fixOK=false,pendGo=false;
+function openFix(i){ed=i;mark(i);$('#fixT').value=units[i].t.trim();$('#fixN').textContent=(i+1)+' / '+units.length;$('#fix').classList.remove('hide');fixOK=false;$('#fixMsg').textContent='';$('#ask').classList.add('hide');$('#fixT').focus()}
+function closeFix(){$('#fix').classList.add('hide')}
+$('#bFix').onclick=()=>{if(!units.length)return;edWas=playing&&!paused;if(edWas)pause();openFix(cur)};
+$('#fPrev').onclick=()=>openFix(Math.max(0,ed-1));$('#fNext').onclick=()=>openFix(Math.min(units.length-1,ed+1));
+$('#fCancel').onclick=()=>{closeFix();if(edWas){edWas=false;resume()}};
+function saveFix(go){const u=units[ed],tail=(u.t.match(/\s*$/)||[''])[0],nt=$('#fixT').value.replace(/\s*\n\s*/g,' ').trim(),keep=ed;
+ u.t=nt?nt+(tail||' '):'';LINES[u.ln]=units.filter(x=>x.ln===u.ln).map(x=>x.t).join('').trim();
+ $('#txt').value=LINES.join('\n');LS.s('sm_text',$('#txt').value);cnt();closeFix();const resumeAfter=go||edWas;edWas=false;
+ stop();buildReader();const k=Math.min(keep,units.length-1);mark(k);if(resumeAfter)play(k);else status('저장했습니다.',null)}
+let REP=[];
+const FIX=[['몇일','며칠'],['안되요','안 돼요'],['되요','돼요'],['됬','됐'],['않되','안 되'],['어떻해','어떡해'],['웬지','왠지'],['왠만','웬만'],['왠일','웬일'],['금새','금세'],['어의없','어이없'],['설레임','설렘'],['오랫만','오랜만'],['희안','희한'],['역활','역할'],['일일히','일일이'],['틈틈히','틈틈이'],['깨끗히','깨끗이'],['곰곰히','곰곰이'],['번번히','번번이'],['눈쌀','눈살'],['뒤쳐','뒤처'],['할께','할게'],['갈께','갈게'],['볼께','볼게'],['줄께','줄게'],['올께','올게'],['드릴께','드릴게']];
+function localFix(t){const L=S.typo.split('\n').map(l=>l.trim()).filter(l=>l.includes('=')&&!l.startsWith('#')).map(l=>{const i=l.indexOf('=');return[l.slice(0,i).trim(),l.slice(i+1).trim()]}).filter(x=>x[0]);
+ for(const[a,b]of[...L,...FIX])if(t.includes(a)){REP.push(a+'→'+b);t=t.split(a).join(b)}
+ return t.replace(/(\S)[ \t]{2,}/g,'$1 ').replace(/ +([,.!?])/g,'$1')}
+async function spell(t){t=localFix(t);if(!S.akey.trim())return t;
+ const r=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'content-type':'application/json','x-api-key':S.akey.trim(),'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},body:JSON.stringify({model:'claude-haiku-5-5',max_tokens:4000,system:'너는 한국어 맞춤법 교정기다. 입력된 설교 원고에서 오타, 맞춤법, 띄어쓰기만 고친다. 단어 선택, 어투, 문장 구성, 성경 인명·지명 표기, 줄 수와 빈 줄은 바꾸지 않는다. 설명 없이 교정된 본문만 출력한다.',messages:[{role:'user',content:t}]})});
+ if(!r.ok)throw new Error('API 오류 '+r.status);const j=await r.json();return j.content.map(c=>c.text||'').join('').trim()}
+function askSave(go){if(fixOK||!$('#fixT').value.trim()){saveFix(go);return}pendGo=go;$('#ask').classList.remove('hide')}
+$('#fixT').addEventListener('input',()=>{fixOK=false});
+$('#fSave').onclick=()=>askSave(false);$('#fGo').onclick=()=>askSave(true);
+$('#aNo').onclick=()=>{$('#ask').classList.add('hide');saveFix(pendGo)};$('#aBack').onclick=()=>$('#ask').classList.add('hide');
+$('#aYes').onclick=async()=>{const m=$('#fixMsg');m.textContent='맞춤법 확인 중…';try{REP=[];const o=$('#fixT').value.trim(),c=(await spell(o)).replace(/\s*\n\s*/g,' ');$('#fixT').value=c;fixOK=true;$('#ask').classList.add('hide');const rp=[...new Set(REP)].slice(0,6).join(', ');m.textContent=(o===c?'고칠 곳이 없습니다.':'맞춤법을 고쳤습니다.')+(rp?' ('+rp+')':'')+(S.akey.trim()?'':' ※API 키 없이 기본 규칙만 적용했습니다.')+' 확인 후 저장을 눌러 주세요.'}catch(e){m.textContent='실패: '+e.message}};
+$('#spAll').onclick=async()=>{const v=$('#txt').value;if(!v.trim())return;if(!confirm('맞춤법을 확인해서 저장할까요?\n(전체 원고를 교정해 반영합니다. 긴 원고는 시간이 걸립니다.)'))return;
+ const b=$('#spAll');b.disabled=true;try{REP=[];const out=[];let buf=[],n=0;const flush=async()=>{if(!buf.length)return;const o=buf.join('\n'),c=await spell(o);out.push(c.split('\n').length===buf.length?c:o);buf=[];n=0};
+  for(const l of v.replace(/\r/g,'').split('\n')){if(n+l.length>1200){await flush();status('맞춤법 확인 중… '+out.length+'묶음 완료',null)}buf.push(l);n+=l.length}await flush();
+  $('#txt').value=out.join('\n');LS.s('sm_text',$('#txt').value);cnt();status('맞춤법을 확인해서 저장했습니다. '+([...new Set(REP)].slice(0,8).join(', '))+(S.akey.trim()?'':' (기본 규칙만 적용)'),null)}catch(e){status('맞춤법 확인 실패: '+e.message,null)}b.disabled=false};
 $('#bPrev').onclick=()=>{const i=Math.max(0,cur-1);playing?play(i):mark(i)};
 $('#bNext').onclick=()=>{const i=Math.min(units.length-1,cur+1);playing?play(i):mark(i)};
 </script></body></html>
