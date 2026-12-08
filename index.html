@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>설교 낭독기</title>
+<style>
+:root{--bg:#faf8f4;--fg:#222;--card:#fff;--ac:#2f5d8a;--hl:#ffe08a;--bd:#d9d5cc}
+@media(prefers-color-scheme:dark){:root{--bg:#181a1d;--fg:#e8e6e1;--card:#23262a;--ac:#7fb0e0;--hl:#6b5a14;--bd:#3a3d42}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.6 -apple-system,"Apple SD Gothic Neo","Noto Sans KR",sans-serif;padding-bottom:170px}
+header{padding:14px 16px 0;max-width:900px;margin:auto}h1{font-size:20px;margin:0}
+main{max-width:900px;margin:auto;padding:10px 16px}
+details{background:var(--card);border:1px solid var(--bd);border-radius:10px;padding:8px 12px;margin-bottom:10px}
+summary{cursor:pointer;font-weight:600}
+.row{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin:8px 0}
+label{font-size:14px}select,input[type=number],textarea{font:inherit;background:var(--bg);color:var(--fg);border:1px solid var(--bd);border-radius:8px;padding:6px}
+textarea{width:100%}#txt{min-height:55vh;line-height:1.7}#dict{min-height:90px;font-size:14px}
+button{font:inherit;border:1px solid var(--bd);background:var(--card);color:var(--fg);border-radius:10px;padding:10px 14px;cursor:pointer;min-height:44px}
+button.p{background:var(--ac);color:#fff;border-color:var(--ac)}
+#reader{background:var(--card);border:1px solid var(--bd);border-radius:10px;padding:16px;line-height:1.95}
+#reader p{margin:0 0 1em}.s{cursor:pointer;border-radius:4px}.s:hover{background:rgba(127,127,127,.15)}.s.cur{background:var(--hl)}
+#bar{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--bd);padding:8px 12px calc(8px + env(safe-area-inset-bottom))}
+#bar>div{max-width:900px;margin:auto}#st{font-size:13px;min-height:20px;opacity:.85}
+#pg{width:100%;height:6px;display:none}.ctl{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;margin-top:6px}
+.ctl button{flex:1 1 auto;min-width:56px}.hide{display:none!important}.small{font-size:13px;opacity:.8}
+</style></head><body>
+<header><h1>🎙 설교 낭독기</h1></header>
+<main>
+<details id="set"><summary>⚙ 설정 · 발음 사전</summary>
+<div class="row"><label>음성 엔진
+<select id="engine"><option value="st">Supertonic AI (고품질 · 첫 실행 약 380MB 다운로드)</option><option value="web">기기 내장 한국어 음성 (즉시 · iPhone 안정)</option></select></label></div>
+<div class="row" id="stOpt"><label>Supertonic 목소리
+<select id="voice"><option value="M2">M2 · 깊고 차분한 남성</option><option value="M3">M3 · 권위 있는 남성</option><option value="M5">M5 · 따뜻한 남성</option><option value="M1">M1 · 활기찬 남성</option><option value="M4">M4 · 부드러운 남성</option><option value="F5">F5 · 부드러운 여성</option><option value="F3">F3 · 아나운서 여성</option><option value="F1">F1 · 차분한 여성</option><option value="F4">F4 · 또렷한 여성</option><option value="F2">F2 · 밝은 여성</option></select></label>
+<label>품질 단계 <select id="steps"><option value="5">5 (빠름)</option><option value="8">8 (고품질)</option></select></label></div>
+<div class="row hide" id="webOpt"><label>내장 음성 <select id="wvoice"></select></label></div>
+<div class="row"><label>읽기 속도 <b id="spv"></b><br><input type="range" id="speed" min="0.7" max="1.5" step="0.05"></label>
+<label>문장 사이 쉬는 시간 <input type="number" id="gap" min="0" max="5000" step="100" style="width:90px"> ms</label>
+<label>글자 크기 <input type="range" id="size" min="15" max="34" step="1"></label></div>
+<label>발음 교정 사전 <span class="small">(한 줄에 하나, 화면 글자=읽는 발음 · 예: 룻기=루끼)</span></label>
+<textarea id="dict" spellcheck="false"></textarea>
+<div class="small">iPhone은 무음 스위치를 꺼야 Supertonic 소리가 납니다. 모델 주소 직접 지정(선택): <input id="base" style="width:100%" placeholder="비워두면 자동"></div>
+</details>
+<section id="edV"><textarea id="txt" placeholder="여기에 설교 원고를 붙여넣으세요. 자동 저장됩니다."></textarea>
+<div class="row"><button class="p" id="toRd">▶ 낭독 화면으로</button><button id="clr">원고 지우기</button><span class="small" id="cnt"></span></div></section>
+<section id="rdV" class="hide"><div id="reader"></div></section>
+</main>
+<div id="bar"><div><progress id="pg" max="100"></progress><div id="st"></div>
+<div class="ctl"><button id="bPrev">⏮ 이전</button><button class="p" id="bPlay">▶ 재생</button><button id="bPause">⏸ 일시정지</button><button id="bStop">⏹ 정지</button><button id="bNext">다음 ⏭</button><button id="bEdit" class="hide">✏ 편집</button></div></div></div>
+<script>
+const $=s=>document.querySelector(s),IOS=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+const LS={g(k,d){try{const v=localStorage.getItem(k);return v===null?d:JSON.parse(v)}catch{return d}},s(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch{}}};
+const S=Object.assign({engine:IOS?'web':'st',voice:'M2',steps:'5',wvoice:'',speed:1,gap:500,size:20,dict:'룻기=루끼',base:''},LS.g('sm_set',{}));
+const save=()=>LS.s('sm_set',S);
+const MODEL='/onnx/',REVS=['https://huggingface.co/supertone-oss-archive/supertonic-3/resolve/aafc6e32416a594460b32413efc49d7fe4ce6d46','https://huggingface.co/Supertone/supertonic-3/resolve/3cadd1ee6394adea1bd021217a0e650ede09a323','https://huggingface.co/jiangzhuo9357/supertonic-3/resolve/main'];
+function status(m,p){$('#st').textContent=m||'';const g=$('#pg');if(p==null)g.style.display='none';else{g.style.display='block';g.value=p}}
+// ---------- 설정 UI ----------
+for(const k of ['engine','voice','steps','speed','gap','size','base'])$('#'+k).value=S[k];
+$('#dict').value=S.dict;
+function applyUI(){$('#stOpt').classList.toggle('hide',S.engine!=='st');$('#webOpt').classList.toggle('hide',S.engine!=='web');$('#spv').textContent=(+S.speed).toFixed(2)+'x';$('#reader').style.fontSize=S.size+'px';$('#txt').style.fontSize=Math.max(16,S.size-2)+'px'}
+for(const k of ['engine','voice','steps','speed','gap','size','base','dict'])$('#'+k).addEventListener('input',e=>{S[k]=e.target.value;save();applyUI();if(k!=='size'&&k!=='gap')cache.clear()});
+applyUI();
+// ---------- 원고 저장 · 분할 ----------
+$('#txt').value=LS.g('sm_text','');
+const cnt=()=>$('#cnt').textContent=$('#txt').value.length+'자';cnt();
+let tm;$('#txt').addEventListener('input',()=>{cnt();clearTimeout(tm);tm=setTimeout(()=>LS.s('sm_text',$('#txt').value),300)});
+$('#clr').onclick=()=>{if(confirm('원고를 모두 지울까요?')){$('#txt').value='';LS.s('sm_text','');cnt()}};
+const MAX=110;
+function splitLong(s){if(s.length<=MAX)return[s];const tk=s.match(/\S+[,，;；:、]?\s*|\s+/g)||[s],o=[];let c='';for(const t of tk){if(c&&(c+t).length>MAX){o.push(c);c=''}c+=t}if(c)o.push(c);return o}
+let units=[];
+function buildReader(){const R=$('#reader');R.innerHTML='';units=[];
+ for(const line of $('#txt').value.replace(/\r/g,'').split('\n')){if(!line.trim())continue;const p=document.createElement('p');
+  for(const s of line.match(/[^.!?…。！？]+(?:[.!?…。！？]+["'”’」』)\]]*)?\s*/g)||[line])for(const u of splitLong(s)){const sp=document.createElement('span');sp.className='s';sp.textContent=u;sp.dataset.i=units.length;units.push({t:u,el:sp});p.appendChild(sp)}
+  R.appendChild(p)}}
+$('#reader').addEventListener('click',e=>{const s=e.target.closest('.s');if(s)play(+s.dataset.i)});
+function show(rd){$('#edV').classList.toggle('hide',rd);$('#rdV').classList.toggle('hide',!rd);$('#bEdit').classList.toggle('hide',!rd)}
+$('#toRd').onclick=()=>{if(!$('#txt').value.trim())return status('원고를 먼저 붙여넣어 주세요.');LS.s('sm_text',$('#txt').value);stop();buildReader();show(true);status('문장을 누르면 그 문장부터 읽습니다.')};
+$('#bEdit').onclick=()=>{stop();show(false)};
+// ---------- 발음 사전 ----------
+function pron(t){const L=S.dict.split('\n').map(l=>l.trim()).filter(l=>l&&!l.startsWith('#')&&l.includes('=')).map(l=>{const i=l.indexOf('=');return[l.slice(0,i).trim(),l.slice(i+1).trim()]}).filter(x=>x[0]).sort((a,b)=>b[0].length-a[0].length);for(const[a,b]of L)t=t.split(a).join(b);return t}
+// ---------- Supertonic 엔진 ----------
+const ST={ready:false,voices:{}};
+function loadScript(u){return new Promise((ok,no)=>{const s=document.createElement('script');s.src=u;s.onload=ok;s.onerror=no;document.head.appendChild(s)})}
+async function loadORT(){if(window.ort)return;const b='https://cdn.jsdelivr.net/npm/onnxruntime-web@1.23.0/dist/';for(const f of['ort.webgpu.min.js','ort.min.js']){try{await loadScript(b+f);if(window.ort){ort.env.wasm.wasmPaths=b;ort.env.wasm.numThreads=1;return}}catch{}}throw new Error('ONNX Runtime Web을 불러오지 못했습니다')}
+async function getBuf(url,label){let c=null;try{c=await caches.open('sermon-tts-v1');const h=await c.match(url);if(h)return await h.arrayBuffer()}catch{}
+ const r=await fetch(url);if(!r.ok)throw new Error(label+' 다운로드 실패('+r.status+')');const tot=+r.headers.get('content-length')||0,rd=r.body.getReader(),ch=[];let n=0;
+ for(;;){const{done,value}=await rd.read();if(done)break;ch.push(value);n+=value.length;status(label+' 다운로드 중… '+(n/1048576).toFixed(0)+'MB'+(tot?' / '+(tot/1048576).toFixed(0)+'MB':''),tot?n/tot*100:null)}
+ const u=new Uint8Array(n);let o=0;for(const x of ch){u.set(x,o);o+=x.length}
+ try{if(c)await c.put(url,new Response(u.buffer,{headers:{'content-type':'application/octet-stream'}}))}catch{}
+ return u.buffer}
+let stLoading=null;
+function stLoad(){if(ST.ready)return Promise.resolve();return stLoading||(stLoading=(async()=>{
+ status('음성 엔진 준비 중…',null);await loadORT();let base=null;
+ for(const b of[S.base.replace(/\/$/,''),...REVS].filter(Boolean)){try{const r=await fetch(b+MODEL+'tts.json');if(r.ok){ST.cfg=await r.json();base=b;break}}catch{}}
+ if(!base)throw new Error('모델 서버(Hugging Face)에 접속할 수 없습니다');ST.base=base;
+ ST.idx=await(await fetch(base+MODEL+'unicode_indexer.json')).json();
+ const gpu=!IOS&&navigator.gpu&&!/^((?!chrome|crios|android|edg|firefox).)*safari/i.test(navigator.userAgent);
+ for(const ep of gpu?['webgpu','wasm']:['wasm']){try{
+  for(const[k,f]of[['dp','duration_predictor'],['te','text_encoder'],['ve','vector_estimator'],['vo','vocoder']]){const b=await getBuf(base+MODEL+f+'.onnx',f);status(f+' 로딩 중…',null);ST[k]=await ort.InferenceSession.create(new Uint8Array(b),{executionProviders:[ep],graphOptimizationLevel:'all'})}
+  ST.ep=ep;break}catch(e){console.warn(ep,e);if(ep==='wasm')throw e}}
+ ST.ready=true;status('엔진 준비 완료 ('+ST.ep+')',null)})().finally(()=>{stLoading=null}))}
+async function style(v){if(ST.voices[v])return ST.voices[v];const j=await(await fetch(ST.base+'/voice_styles/'+v+'.json')).json();const mk=o=>new ort.Tensor('float32',Float32Array.from(o.data.flat(Infinity)),o.dims);return ST.voices[v]={ttl:mk(j.style_ttl),dp:mk(j.style_dp)}}
+function pre(t){t=t.normalize('NFKD').replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]+/gu,'');
+ for(const[k,v]of Object.entries({'–':'-','‑':'-','—':'-','_':' ','“':'"','”':'"','‘':"'",'’':"'",'´':"'",'`':"'",'[':' ',']':' ','|':' ','/':' ','#':' ','→':' ','←':' '}))t=t.replaceAll(k,v);
+ t=t.replace(/[♥☆♡©\\]/g,'').replace(/ ([,.!?;:'])/g,'$1').replace(/\s+/g,' ').trim();if(!/[.!?;:,'"')\]}…。」』】〉》›»]$/.test(t))t+='.';return'<ko>'+t+'</ko>'}
+async function stSynth(text){const c=ST.cfg,sr=c.ae.sample_rate,ids=[];for(const ch of Array.from(pre(text))){const v=ST.idx[ch.charCodeAt(0)];if(v!==undefined&&v!==null&&v!==-1)ids.push(v)}
+ const L=ids.length,vs=await style(S.voice),T=()=>new ort.Tensor('int64',BigInt64Array.from(ids,x=>BigInt(x)),[1,L]),M=()=>new ort.Tensor('float32',new Float32Array(L).fill(1),[1,1,L]),F=(a,d)=>new ort.Tensor('float32',a,d);
+ const dp=await ST.dp.run({text_ids:T(),style_dp:vs.dp,text_mask:M()}),dur=dp.duration.data[0]/(+S.speed+0.05);
+ const te=await ST.te.run({text_ids:T(),style_ttl:vs.ttl,text_mask:M()});
+ const cs=c.ae.base_chunk_size*c.ttl.chunk_compress_factor,ll=Math.floor((dur*sr+cs-1)/cs),ld=c.ttl.latent_dim*c.ttl.chunk_compress_factor,steps=+S.steps;
+ let lat=new Float32Array(ld*ll);for(let i=0;i<lat.length;i++)lat[i]=Math.sqrt(-2*Math.log(1-Math.random()))*Math.cos(2*Math.PI*Math.random());
+ const lm=new Float32Array(ll).fill(1);
+ for(let s=0;s<steps;s++){const r=await ST.ve.run({noisy_latent:F(lat,[1,ld,ll]),text_emb:te.text_emb,style_ttl:vs.ttl,text_mask:M(),latent_mask:F(lm,[1,1,ll]),total_step:F(Float32Array.of(steps),[1]),current_step:F(Float32Array.of(s),[1])});lat=Float32Array.from(r.denoised_latent.data)}
+ const v=await ST.vo.run({latent:F(lat,[1,ld,ll])});return{a:v.wav_tts.data.slice(0,Math.floor(sr*dur)),sr}}
+// ---------- 재생 엔진 ----------
+let ctx=null,src=null,tok=0,epoch=0,cur=0,playing=false,paused=false,chain=Promise.resolve(),wl=null;const cache=new Map();
+const sleep=ms=>new Promise(r=>setTimeout(r,ms)),ok=t=>/[0-9A-Za-z\u3131-\u318E\uAC00-\uD7A3]/.test(t);
+function prefetch(i){if(i>=units.length||S.engine!=='st')return;const t=pron(units[i].t.trim());if(!ok(t))return;const k=[i,t,S.speed,S.steps,S.voice].join('|');if(!cache.has(k)){const e=epoch;cache.set(k,chain=chain.then(()=>e===epoch?stSynth(t):null,()=>null))}return cache.get(k)}
+function mark(i){cur=i;document.querySelectorAll('.s.cur').forEach(e=>e.classList.remove('cur'));const e=units[i]&&units[i].el;if(e){e.classList.add('cur');e.scrollIntoView({block:'center',behavior:'smooth'})}}
+function ensureCtx(){if(!ctx)ctx=new(window.AudioContext||window.webkitAudioContext)();if(ctx.state==='suspended')ctx.resume();const s=ctx.createBufferSource();s.buffer=ctx.createBuffer(1,1,22050);s.connect(ctx.destination);s.start(0)}
+function playBuf(a,sr){return new Promise(res=>{const b=ctx.createBuffer(1,a.length,sr);b.getChannelData(0).set(a);const s=ctx.createBufferSource();s.buffer=b;s.connect(ctx.destination);s.onended=res;src=s;s.start()})}
+function webVoice(){const v=speechSynthesis.getVoices().filter(v=>/^ko/i.test(v.lang));return v.find(x=>x.voiceURI===S.wvoice)||v[0]}
+function webSpeak(t,my){return new Promise(res=>{const u=new SpeechSynthesisUtterance(t);u.lang='ko-KR';u.rate=+S.speed;const v=webVoice();if(v)u.voice=v;u.onend=u.onerror=()=>res();speechSynthesis.speak(u)})}
+function fillVoices(){const v=speechSynthesis.getVoices().filter(v=>/^ko/i.test(v.lang)),sel=$('#wvoice');sel.innerHTML=v.map(x=>`<option value="${x.voiceURI}">${x.name}</option>`).join('')||'<option>한국어 음성 없음</option>';if(S.wvoice)sel.value=S.wvoice}
+if('speechSynthesis'in window){fillVoices();speechSynthesis.onvoiceschanged=fillVoices}
+$('#wvoice').addEventListener('input',e=>{S.wvoice=e.target.value;save()});
+async function play(i){if(!units.length){if(!$('#txt').value.trim())return;buildReader();show(true)}
+ if(S.engine==='st')ensureCtx();else speechSynthesis.cancel();
+ const my=++tok;epoch++;cache.clear();playing=true;paused=false;try{navigator.wakeLock&&navigator.wakeLock.request('screen').then(w=>wl=w).catch(()=>{})}catch{}
+ if(src){try{src.stop()}catch{}}if(ctx&&ctx.state==='suspended')ctx.resume();
+ try{if(S.engine==='st'&&!ST.ready)await stLoad();
+  for(let k=i;k<units.length&&my===tok;k++){mark(k);const t=pron(units[k].t.trim());if(!ok(t))continue;
+   if(S.engine==='st'){for(let j=0;j<3;j++)prefetch(k+j);status('읽는 중… '+(k+1)+' / '+units.length,null);const r=await prefetch(k);if(my!==tok)return;if(!r)continue;await playBuf(r.a,r.sr)}
+   else{status('읽는 중… '+(k+1)+' / '+units.length,null);await webSpeak(t,my)}
+   if(my!==tok)return;await sleep(+S.gap)}
+  if(my===tok){playing=false;mark(0);status('낭독이 끝났습니다.',null)}}
+ catch(e){console.error(e);if(my===tok){playing=false;status('오류: '+e.message+' — 설정에서 "기기 내장 한국어 음성"을 선택해 보세요.',null)}}}
+function stop(){tok++;epoch++;playing=false;paused=false;if(src){try{src.stop()}catch{}}if(ctx&&ctx.state==='suspended')ctx.resume();try{speechSynthesis.cancel()}catch{}try{wl&&wl.release()}catch{}if(units.length)mark(0);status('',null)}
+function pause(){if(!playing||paused)return;paused=true;S.engine==='st'?ctx.suspend():speechSynthesis.pause();status('일시정지')}
+function resume(){paused=false;S.engine==='st'?ctx&&ctx.resume():speechSynthesis.resume()}
+$('#bPlay').onclick=()=>{if(paused)resume();else if(!playing)play(cur)};
+$('#bPause').onclick=pause;$('#bStop').onclick=stop;
+$('#bPrev').onclick=()=>{const i=Math.max(0,cur-1);playing?play(i):mark(i)};
+$('#bNext').onclick=()=>{const i=Math.min(units.length-1,cur+1);playing?play(i):mark(i)};
+</script></body></html>
