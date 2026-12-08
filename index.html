@@ -61,7 +61,7 @@ details:not([open]) .sum-btn .open-txt{display:none}
 .row{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center;margin:8px 0}
 .row:first-child{margin-top:0}.row:last-child{margin-bottom:0}
 label{font-size:13.5px;font-weight:500;display:flex;flex-direction:column;gap:4px}
-select,input[type=number],input[type=text],input[type=password],textarea{
+select,input[type=text],textarea{
   font:inherit;background:var(--card);color:var(--fg);
   border:1px solid var(--bd);border-radius:9px;padding:8px 10px;
   transition:border-color .15s,box-shadow .15s;
@@ -95,7 +95,7 @@ textarea{width:100%;resize:vertical}
   font-family:"Gowun Dodum","Noto Sans KR",sans-serif;
   box-shadow:var(--shadow);background:var(--card);
 }
-#dict,#typo{min-height:76px;font-size:13.5px;line-height:1.5}
+#dict{min-height:82px;font-size:13.5px;line-height:1.5}
 
 button{
   font:inherit;font-size:14px;font-weight:600;
@@ -157,13 +157,13 @@ button.active.paused-btn{background:var(--warn);border-color:var(--warn);color:#
 .pg-wrap{width:100%;height:4px;background:var(--bd);border-radius:99px;overflow:hidden;margin-bottom:8px}
 #pgFill{height:100%;width:0%;background:var(--ac);transition:width .2s ease}
 .st-row{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:8px;min-height:22px}
-.badge{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;font-weight:600;color:var(--muted)}
+.badge{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;font-weight:600;color:var(--muted);flex-shrink:0;white-space:nowrap}
 .dot{width:8px;height:8px;border-radius:50%;background:var(--muted);flex-shrink:0}
 .dot.playing{background:var(--ok);box-shadow:0 0 0 4px rgba(30,126,79,.18)}
 .dot.paused{background:var(--warn)}
 .dot.loading{background:var(--ac);animation:pulse 1s infinite}
 @keyframes pulse{0%,100%{opacity:1}50%{opacity:.35}}
-#st{font-size:13px;color:var(--fg);opacity:.88;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#st{font-size:13px;color:var(--fg);opacity:.88;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
 
 .ctl{display:flex;gap:6px;flex-wrap:wrap;justify-content:center}
 .ctl button{flex:1 1 auto;min-width:66px;padding:9px 10px;font-size:13.5px}
@@ -181,7 +181,7 @@ button.active.paused-btn{background:var(--warn);border-color:var(--warn);color:#
   <div>
     <div class="brand">
       <h1>🎙 설교 리허설</h1>
-      <span class="ver">v0.0.2</span>
+      <span class="ver">v0.0.3</span>
     </div>
     <div class="sub">강단에 서기 전, 귀로 먼저 들어보는 나의 설교</div>
   </div>
@@ -191,7 +191,7 @@ button.active.paused-btn{background:var(--warn);border-color:var(--warn);color:#
 <main>
   <details id="set" class="card">
     <summary>
-      <span>⚙ 설정 · 발음 사전 · 맞춤법</span>
+      <span>⚙ 설정 · 발음 사전</span>
       <span class="sum-btn"><span class="closed-txt">열기 ▾</span><span class="open-txt">닫기 ▴</span></span>
     </summary>
     <div class="set-grid">
@@ -199,8 +199,8 @@ button.active.paused-btn{background:var(--warn);border-color:var(--warn);color:#
         <div class="set-title">추천 낭독 모드 (원터치 적용)</div>
         <div class="rec-grid">
           <button type="button" class="rec-btn" id="recSermon">
-            <span class="rt">🎙 아나운서·설교 톤 추천</span>
-            <span class="rd">권위 있는 남성(M3) · 1.10x · 쉼 350ms</span>
+            <span class="rt">🎙 설교·낭독 톤 추천</span>
+            <span class="rd">깊고 차분한 남성(M2) · 1.10x · 쉼 350ms</span>
           </button>
           <button type="button" class="rec-btn" id="recFast">
             <span class="rt">⚡ 빠른 원고 확인 모드</span>
@@ -222,8 +222,8 @@ button.active.paused-btn{background:var(--warn);border-color:var(--warn);color:#
         <div class="row" id="stOpt">
           <label style="flex:1 1 210px">Supertonic 목소리
             <select id="voice">
-              <option value="M2">M2 · 깊고 차분한 남성</option>
-              <option value="M3">M3 · 권위 있는 남성 (아나운서 톤 추천)</option>
+              <option value="M2">M2 · 깊고 차분한 남성 (추천)</option>
+              <option value="M3">M3 · 권위 있는 남성</option>
               <option value="M5">M5 · 따뜻한 남성</option>
               <option value="M1">M1 · 활기찬 남성</option>
               <option value="M4">M4 · 부드러운 남성</option>
@@ -293,36 +293,16 @@ button.active.paused-btn{background:var(--warn);border-color:var(--warn);color:#
       </div>
 
       <div class="set-box">
-        <div class="set-title">발음 · 자동 오타 교정 사전</div>
+        <div class="set-title">발음 교정 사전 · 기타</div>
         <label>발음 교정 사전 <span class="small">(한 줄에 하나: 화면 글자=읽는 발음 · 예: 룻기=루끼)</span>
           <textarea id="dict" spellcheck="false"></textarea>
         </label>
-        <div style="height:8px"></div>
-        <label>자동 교정 사전 <span class="small">(자주 틀리는 글자: 오타=바른말 · 예: 몇일=며칠)</span>
-          <textarea id="typo" spellcheck="false"></textarea>
-        </label>
-      </div>
-
-      <div class="set-box">
-        <div class="set-title">정밀 맞춤법 검사 (선택 · Gemini API)</div>
-        <div class="row">
-          <label style="flex:2 1 250px">Google AI Studio (Gemini) API 키
-            <input id="akey" type="password" autocomplete="off" placeholder="비워두면 기본 규칙 + 교정 사전으로 동작합니다">
-          </label>
-          <label style="flex:1 1 180px">Gemini 모델 이름
-            <input id="gmodel" type="text">
-          </label>
-          <div style="align-self:flex-end">
-            <button type="button" id="findModel">🔄 모델 자동찾기</button>
-          </div>
-        </div>
-        <div class="small" id="modelMsg" style="margin-top:4px">404 오류 시 사용 가능한 Gemini 모델을 자동으로 찾아 전환합니다.</div>
-        <div class="row" style="margin-top:8px">
+        <div class="row" style="margin-top:10px">
           <label style="flex:1 1 100%">모델 서버 주소 직접 지정 (선택)
             <input id="base" type="text" placeholder="비워두면 Hugging Face 자동 연결">
           </label>
         </div>
-        <div class="small" style="margin-top:6px">iPhone에서는 무음 스위치를 꺼야 Supertonic 소리가 재생됩니다. API 키는 이 기기에만 저장됩니다.</div>
+        <div class="small" style="margin-top:6px">iPhone에서는 무음 스위치를 꺼야 Supertonic 소리가 재생됩니다.</div>
       </div>
 
       <div class="set-footer">
@@ -335,7 +315,6 @@ button.active.paused-btn{background:var(--warn);border-color:var(--warn);color:#
     <textarea id="txt" spellcheck="false" autocomplete="off" autocorrect="off" autocapitalize="off" placeholder="여기에 설교 원고를 붙여넣으세요. 대용량 원고도 바로 저장되며 멈추지 않습니다."></textarea>
     <div class="editor-bar">
       <button class="primary" id="toRd" type="button">▶ 낭독 화면으로</button>
-      <button id="spAll" type="button">✔ 맞춤법 확인 후 저장</button>
       <div class="spacer"></div>
       <button id="clr" class="danger" type="button">🗑 원고 지우기</button>
     </div>
@@ -391,11 +370,9 @@ const LS={
 
 const S=Object.assign({
   engine:IOS?'web':'st',voice:'M2',steps:'5',wvoice:'',
-  speed:1,gap:500,size:20,dict:'룻기=루끼',base:'',
-  akey:'',gmodel:'gemini-2.5-flash',typo:''
+  speed:1,gap:500,size:20,dict:'룻기=루끼',base:''
 },LS.g('sm_set',{}));
 
-if(!S.gmodel||S.gmodel==='gemini-3.5-flash'){S.gmodel='gemini-2.5-flash';LS.s('sm_set',S)}
 const save=()=>LS.s('sm_set',S);
 
 let ft;
@@ -448,7 +425,7 @@ function status(m,p){
 function resetPg(){$('#pgFill').style.width='0%'}
 
 // ---------- 설정 UI & 발음 사전 컴파일 ----------
-for(const k of ['engine','voice','steps','speed','gap','size','base','akey','gmodel','typo'])$('#'+k).value=S[k];
+for(const k of ['engine','voice','steps','speed','gap','size','base'])$('#'+k).value=S[k];
 $('#dict').value=S.dict;
 
 let compiledDict=[];
@@ -483,7 +460,7 @@ function applyUI(){
     b.classList.toggle('active',+b.dataset.g===+S.gap);
   });
 
-  const isSermon=Math.abs(+S.speed-1.1)<0.01&&+S.gap===350&&(S.engine!=='st'||S.voice==='M3');
+  const isSermon=Math.abs(+S.speed-1.1)<0.01&&+S.gap===350&&(S.engine!=='st'||S.voice==='M2');
   const isFast=+S.speed>=1.3&&+S.gap<=150;
   $('#recSermon').classList.toggle('active',isSermon);
   $('#recFast').classList.toggle('active',isFast);
@@ -506,7 +483,7 @@ function setGap(val){
 function applyMode(mode,fromReader=false){
   if(mode==='sermon'){
     if(!fromReader){S.engine='st';$('#engine').value='st'}
-    if(S.engine==='st'){S.voice='M3';$('#voice').value='M3';S.steps='5';$('#steps').value='5'}
+    if(S.engine==='st'){S.voice='M2';$('#voice').value='M2';S.steps='5';$('#steps').value='5'}
     S.speed=1.1;$('#speed').value=1.1;
     S.gap=350;$('#gap').value=350;
   }else if(mode==='fast'){
@@ -516,7 +493,7 @@ function applyMode(mode,fromReader=false){
   }
   save();flash();applyUI();cache.clear();
 
-  const label=mode==='sermon'?'아나운서·설교 톤(1.10x · 쉼 350ms) 적용됨':'빠른 원고 확인 모드(1.35x · 쉼 100ms) 적용됨';
+  const label=mode==='sermon'?'설교·낭독 톤(M2 · 1.10x · 쉼 350ms) 적용됨':'빠른 원고 확인 모드(1.35x · 쉼 100ms) 적용됨';
   if(fromReader&&(playState==='playing'||playState==='paused')){
     play(cur);
   }else{
@@ -524,7 +501,7 @@ function applyMode(mode,fromReader=false){
   }
 }
 
-for(const k of ['engine','voice','steps','speed','gap','size','base','akey','gmodel','typo','dict']){
+for(const k of ['engine','voice','steps','speed','gap','size','base','dict']){
   $('#'+k).addEventListener('input',e=>{
     S[k]=e.target.value;save();flash();
     if(k==='dict')compileDict();
@@ -1203,142 +1180,6 @@ $('#reader').addEventListener('paste',e=>{
   e.preventDefault();
   document.execCommand('insertText',false,e.clipboardData.getData('text/plain'));
 });
-
-// ---------- 맞춤법 교정 (기본 규칙 + 자동 모델 탐색 Gemini API) ----------
-let REP=[];
-const FIX=[
-  ['몇일','며칠'],['안되요','안 돼요'],['되요','돼요'],['됬','됐'],['않되','안 되'],
-  ['어떻해','어떡해'],['웬지','왠지'],['왠만','웬만'],['왠일','웬일'],['금새','금세'],
-  ['어의없','어이없'],['설레임','설렘'],['오랫만','오랜만'],['희안','희한'],['역활','역할'],
-  ['일일히','일일이'],['틈틈히','틈틈이'],['깨끗히','깨끗이'],['곰곰히','곰곰이'],
-  ['번번히','번번이'],['눈쌀','눈살'],['뒤쳐','뒤처'],['할께','할게'],['갈께','갈게'],
-  ['볼께','볼게'],['줄께','줄게'],['올께','올게'],['드릴께','드릴게']
-];
-
-function localFix(t){
-  const L=S.typo.split('\n').map(l=>l.trim()).filter(l=>l.includes('=')&&!l.startsWith('#'))
-    .map(l=>{const i=l.indexOf('=');return[l.slice(0,i).trim(),l.slice(i+1).trim()]}).filter(x=>x[0]);
-  for(const[a,b]of[...L,...FIX]){
-    if(t.includes(a)){REP.push(a+'→'+b);t=t.split(a).join(b)}
-  }
-  return t.replace(/(\S)[ \t]{2,}/g,'$1 ').replace(/ +([,.!?])/g,'$1');
-}
-
-const SYS='너는 한국어 맞춤법 교정기다. 입력된 설교 원고에서 오타, 맞춤법, 띄어쓰기만 고친다. 단어 선택, 어투, 문장 구성, 성경 인명·지명 표기, 줄 수와 빈 줄은 바꾸지 않는다. 설명 없이 교정된 본문만 출력한다.';
-
-async function discoverGeminiModel(key){
-  const r=await fetch('https://generativelanguage.googleapis.com/v1beta/models',{headers:{'x-goog-api-key':key}});
-  if(!r.ok){
-    let msg='';try{const ej=await r.json();msg=ej.error&&ej.error.message||''}catch{}
-    throw new Error('모델 목록 조회 실패 ('+r.status+(msg?': '+msg:'')+')');
-  }
-  const j=await r.json();
-  const list=(j.models||[])
-    .filter(m=>m.supportedGenerationMethods&&m.supportedGenerationMethods.includes('generateContent'))
-    .map(m=>m.name.replace(/^models\//,''))
-    .filter(n=>/gemini/i.test(n)&&!/tts|image|audio|vision|embedding|aqa|robotics|computer-use|deep-research/i.test(n));
-
-  if(!list.length)throw new Error('사용 가능한 Gemini 텍스트 모델이 없습니다');
-  const score=n=>{
-    let s=0;
-    if(/flash/i.test(n))s+=100;
-    if(!/lite|preview|exp/i.test(n))s+=30;
-    if(/2\.5/.test(n))s+=50;
-    else if(/2\.0/.test(n))s+=20;
-    else if(/3\./.test(n))s+=40;
-    return s;
-  };
-  list.sort((a,b)=>score(b)-score(a));
-  return list[0];
-}
-
-$('#findModel').onclick=async e=>{
-  e.currentTarget.blur();
-  const key=S.akey.trim();
-  const msg=$('#modelMsg');
-  if(!key){msg.textContent='먼저 Gemini API 키를 입력해 주세요.';return}
-  msg.textContent='사용 가능한 모델을 조회 중…';
-  try{
-    const best=await discoverGeminiModel(key);
-    S.gmodel=best;$('#gmodel').value=best;save();flash();
-    msg.textContent='✓ 최적 모델을 자동 선택했습니다: '+best;
-  }catch(err){
-    msg.textContent='조회 실패: '+err.message;
-  }
-};
-
-async function callGemini(model,t,key){
-  const m=(model||'gemini-2.5-flash').trim().replace(/^models\//,'');
-  const r=await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+encodeURIComponent(m)+':generateContent',{
-    method:'POST',
-    headers:{'content-type':'application/json','x-goog-api-key':key},
-    body:JSON.stringify({system_instruction:{parts:[{text:SYS}]},contents:[{role:'user',parts:[{text:t}]}],generationConfig:{temperature:0}})
-  });
-  if(!r.ok){
-    let em='';try{const ej=await r.json();em=ej.error&&ej.error.message||''}catch{}
-    const err=new Error('Gemini API 오류 '+r.status+(em?' ('+em+')':''));
-    err.status=r.status;
-    throw err;
-  }
-  const j=await r.json(),c=((j.candidates||[])[0]||{}).content;
-  const o=c&&c.parts?c.parts.map(p=>p.text||'').join('').trim():'';
-  if(!o)throw new Error('Gemini 응답이 비어 있습니다');
-  return o;
-}
-
-async function spell(t){
-  t=localFix(t);
-  const key=S.akey.trim();
-  if(!key)return t;
-  try{
-    return await callGemini(S.gmodel,t,key);
-  }catch(e){
-    if(e.status===404){
-      const best=await discoverGeminiModel(key);
-      S.gmodel=best;$('#gmodel').value=best;save();
-      $('#modelMsg').textContent='✓ 404 복구: 사용 가능한 모델('+best+')로 자동 전환했습니다.';
-      return await callGemini(best,t,key);
-    }
-    throw e;
-  }
-}
-
-$('#spAll').onclick=async()=>{
-  const v=$('#txt').value;if(!v.trim())return;
-  if(!confirm('맞춤법을 확인해서 저장할까요?\n(원고가 길면 여러 묶음으로 나누어 처리합니다.)'))return;
-  const b=$('#spAll');b.disabled=true;
-  try{
-    REP=[];
-    const lines=v.replace(/\r/g,'').split('\n'),out=[];
-    let buf=[],n=0,doneChars=0,totalChars=v.length||1;
-    const flush=async()=>{
-      if(!buf.length)return;
-      const o=buf.join('\n'),c=await spell(o);
-      const co=c.trimEnd(),oo=o.trimEnd();
-      out.push(co.split('\n').length===oo.split('\n').length?co:o);
-      doneChars+=o.length;
-      status('맞춤법 확인 중…',Math.min(100,doneChars/totalChars*100));
-      buf=[];n=0;
-      await new Promise(r=>setTimeout(r,0));
-    };
-    for(const l of lines){
-      if(n+l.length>1200)await flush();
-      buf.push(l);n+=l.length;
-    }
-    await flush();
-    $('#txt').value=out.join('\n');
-    LS.s('sm_text',$('#txt').value);
-    updateCount();
-    if(!$('#rdV').classList.contains('hide'))await buildReaderAsync();
-    resetPg();
-    const rep=[...new Set(REP)].slice(0,8).join(', ');
-    status('맞춤법 저장 완료'+(rep?' ('+rep+')':'')+(S.akey.trim()?'':' · 기본 규칙 적용'));
-  }catch(e){
-    resetPg();
-    status('맞춤법 확인 실패: '+e.message);
-  }
-  b.disabled=false;
-};
 
 // ---------- 미리듣기 ----------
 $('#pv').onclick=async e=>{
