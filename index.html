@@ -277,6 +277,7 @@ button.active.paused-btn{background:var(--warn);border-color:var(--warn);color:#
           <button id="pv" type="button">🔊 음성 미리듣기</button>
           <span class="small" id="sv">✓ 설정은 자동 저장됩니다</span>
         </div>
+        <div class="small" style="margin-top:6px">iPhone에서는 무음 스위치를 꺼야 Supertonic 소리가 재생됩니다.</div>
       </div>
 
       <div class="set-box">
@@ -319,16 +320,6 @@ button.active.paused-btn{background:var(--warn);border-color:var(--warn);color:#
             <input type="range" id="size" min="15" max="34" step="1">
           </label>
         </div>
-      </div>
-
-      <div class="set-box">
-        <div class="set-title">기타 설정</div>
-        <div class="row">
-          <label style="flex:1 1 100%">모델 서버 주소 직접 지정 (선택)
-            <input id="base" type="text" placeholder="비워두면 Hugging Face 자동 연결">
-          </label>
-        </div>
-        <div class="small" style="margin-top:6px">iPhone에서는 무음 스위치를 꺼야 Supertonic 소리가 재생됩니다. 성경 구절 약어(예: 요3:16)는 자동으로 풀어서 읽습니다.</div>
       </div>
 
       <div class="set-footer">
@@ -584,7 +575,7 @@ $('#qPreset').onchange=e=>{
 };
 
 // ---------- 설정 UI ----------
-for(const k of ['engine','voice','steps','speed','gap','size','base'])$('#'+k).value=S[k];
+for(const k of ['engine','voice','steps','speed','gap','size'])$('#'+k).value=S[k];
 
 function updateCount(){
   const len=$('#txt').value.length;
@@ -641,10 +632,9 @@ function applySermonPreset(fromReader=false){
   else status('설교·낭독 톤(M2 · 1.10x · 쉼 150ms) 적용됨');
 }
 
-for(const k of ['engine','voice','steps','speed','gap','size','base']){
+for(const k of ['engine','voice','steps','speed','gap','size']){
   $('#'+k).addEventListener('input',e=>{
     S[k]=e.target.value;save();flash();
-    if(k==='base')resetEngine();
     applyUI();
     if(k!=='size'&&k!=='gap')cache.clear();
   });
@@ -1051,10 +1041,6 @@ function wCall(payload){
 
 // 메인 스레드 폴백용 Supertonic
 const ST={ready:false,voices:{}};
-function resetEngine(){
-  ST.ready=false;ST.voices={};
-  if(worker)worker.postMessage({type:'reset'});
-}
 function loadScript(u){return new Promise((ok,no)=>{const s=document.createElement('script');s.src=u;s.onload=ok;s.onerror=no;document.head.appendChild(s)})}
 async function loadORT(){
   if(window.ort)return;
