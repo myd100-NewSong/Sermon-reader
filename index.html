@@ -22,7 +22,7 @@ button.p{background:var(--ac);color:#fff;border-color:var(--ac)}
 #bar{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--bd);padding:8px 12px calc(8px + env(safe-area-inset-bottom))}
 #bar>div{max-width:900px;margin:auto}#st{font-size:13px;min-height:20px;opacity:.85}
 #pg{width:100%;height:6px;display:none}.ctl{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;margin-top:6px}
-.ctl button{flex:1 1 auto;min-width:56px}#fix{position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:10;display:flex;align-items:center;justify-content:center;padding:16px}#fix .box{background:var(--card);border-radius:12px;padding:14px;width:100%;max-width:640px}.hide{display:none!important}.small{font-size:13px;opacity:.8}
+.ctl button{flex:1 1 auto;min-width:56px}#fix{position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:10;display:flex;align-items:center;justify-content:center;padding:16px}#fix .box{background:var(--card);border-radius:12px;padding:14px;width:100%;max-width:640px}#reader[contenteditable=true]{outline:2px dashed var(--ac);outline-offset:3px}.hide{display:none!important}.small{font-size:13px;opacity:.8}
 </style></head><body>
 <header><h1>🎙 설교 리허설 <span class="small">v0.0.1</span></h1><div class="small" style="margin-top:2px">강단에 서기 전, 귀로 먼저 들어보는 나의 설교</div></header>
 <main>
@@ -49,7 +49,7 @@ button.p{background:var(--ac);color:#fff;border-color:var(--ac)}
 <section id="rdV" class="hide"><div id="reader"></div></section>
 </main>
 <div id="bar"><div><progress id="pg" max="100"></progress><div id="st"></div>
-<div class="ctl"><button id="bPrev">⏮ 이전</button><button class="p" id="bPlay">▶ 재생</button><button id="bPause">⏸ 일시정지</button><button id="bStop">⏹ 정지</button><button id="bNext">다음 ⏭</button><button id="bFix" class="hide">✏ 이 문장 수정</button><button id="bEdit" class="hide">📝 전체 편집</button></div></div></div>
+<div class="ctl"><button id="bPrev">⏮ 이전</button><button class="p" id="bPlay">▶ 재생</button><button id="bPause">⏸ 일시정지</button><button id="bStop">⏹ 정지</button><button id="bNext">다음 ⏭</button><button id="bLive" class="hide">✏ 바로 수정</button><button id="bFix" class="hide">✏ 이 문장 수정</button><button id="bEdit" class="hide">📝 전체 편집</button></div></div></div>
 <div id="fix" class="hide"><div class="box"><b>문장 수정</b> <span class="small" id="fixN"></span><textarea id="fixT" rows="5"></textarea><div class="row"><button id="fPrev">◀ 앞 문장</button><button id="fNext">뒤 문장 ▶</button></div><div id="ask" class="row hide"><b>맞춤법을 확인해서 저장할까요?</b><button class="p" id="aYes">맞춤법 확인</button><button id="aNo">그대로 저장</button><button id="aBack">돌아가기</button></div><div class="small" id="fixMsg"></div><div class="row"><button class="p" id="fGo">저장 후 이어듣기</button><button id="fSave">저장</button><button id="fCancel">취소</button></div></div></div>
 <script>
 const $=s=>document.querySelector(s),IOS=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
@@ -76,10 +76,10 @@ function buildReader(){const R=$('#reader');R.innerHTML='';units=[];LINES=$('#tx
  for(let li=0;li<LINES.length;li++){const line=LINES[li];if(!line.trim())continue;const p=document.createElement('p');
   for(const s of line.match(/[^.!?…。！？]+(?:[.!?…。！？]+["'”’」』)\]]*)?\s*/g)||[line])for(const u of splitLong(s)){const sp=document.createElement('span');sp.className='s';sp.textContent=u;sp.dataset.i=units.length;units.push({t:u,el:sp,ln:li});p.appendChild(sp)}
   R.appendChild(p)}}
-$('#reader').addEventListener('click',e=>{const s=e.target.closest('.s');if(s)play(+s.dataset.i)});
-function show(rd){$('#edV').classList.toggle('hide',rd);$('#rdV').classList.toggle('hide',!rd);$('#bEdit').classList.toggle('hide',!rd);$('#bFix').classList.toggle('hide',!rd)}
+$('#reader').addEventListener('click',e=>{if(e.currentTarget.isContentEditable)return;const s=e.target.closest('.s');if(s)play(+s.dataset.i)});
+function show(rd){$('#edV').classList.toggle('hide',rd);$('#rdV').classList.toggle('hide',!rd);$('#bEdit').classList.toggle('hide',!rd);$('#bFix').classList.toggle('hide',!rd);$('#bLive').classList.toggle('hide',!rd)}
 $('#toRd').onclick=()=>{if(!$('#txt').value.trim())return status('원고를 먼저 붙여넣어 주세요.');LS.s('sm_text',$('#txt').value);stop();buildReader();show(true);status('문장을 누르면 그 문장부터 읽습니다.')};
-$('#bEdit').onclick=()=>{stop();show(false)};
+$('#bEdit').onclick=()=>{if($('#reader').isContentEditable)endLive();stop();show(false)};
 // ---------- 발음 사전 ----------
 function pron(t){const L=S.dict.split('\n').map(l=>l.trim()).filter(l=>l&&!l.startsWith('#')&&l.includes('=')).map(l=>{const i=l.indexOf('=');return[l.slice(0,i).trim(),l.slice(i+1).trim()]}).filter(x=>x[0]).sort((a,b)=>b[0].length-a[0].length);for(const[a,b]of L)t=t.split(a).join(b);return nums(t)}
 const N1=['','한','두','세','네','다섯','여섯','일곱','여덟','아홉'],N10=['','열','스물','서른','마흔','쉰','예순','일흔','여든','아흔'],CNT='가지|명|개|사람|마리|곳|권|살|시간|차례|군데|그루|송이|켤레|바퀴|가정|형제|제자';
@@ -131,7 +131,7 @@ function webSpeak(t,my){return new Promise(res=>{const u=new SpeechSynthesisUtte
 function fillVoices(){const v=speechSynthesis.getVoices().filter(v=>/^ko/i.test(v.lang)),sel=$('#wvoice');sel.innerHTML=v.map(x=>`<option value="${x.voiceURI}">${x.name}</option>`).join('')||'<option>한국어 음성 없음</option>';if(S.wvoice)sel.value=S.wvoice}
 if('speechSynthesis'in window){fillVoices();speechSynthesis.onvoiceschanged=fillVoices}
 $('#wvoice').addEventListener('input',e=>{S.wvoice=e.target.value;save()});
-async function play(i){if(!units.length){if(!$('#txt').value.trim())return;buildReader();show(true)}
+async function play(i){if($('#reader').isContentEditable)return;if(!units.length){if(!$('#txt').value.trim())return;buildReader();show(true)}
  if(S.engine==='st')ensureCtx();else speechSynthesis.cancel();
  const my=++tok;epoch++;cache.clear();playing=true;paused=false;try{navigator.wakeLock&&navigator.wakeLock.request('screen').then(w=>wl=w).catch(()=>{})}catch{}
  if(src){try{src.stop()}catch{}}if(ctx&&ctx.state==='suspended')ctx.resume();
@@ -147,11 +147,18 @@ function pause(){if(!playing||paused)return;paused=true;S.engine==='st'?ctx.susp
 function resume(){paused=false;S.engine==='st'?ctx&&ctx.resume():speechSynthesis.resume()}
 $('#bPlay').onclick=()=>{if(paused)resume();else if(!playing)play(cur)};
 $('#bPause').onclick=pause;$('#bStop').onclick=stop;
+// ---------- 낭독 화면에서 바로 수정 ----------
+function endLive(){const R=$('#reader');R.contentEditable='false';$('#bLive').textContent='✏ 바로 수정';
+ const ed=R.innerText.split('\n').map(x=>x.trim()).filter(Boolean),idx=[];LINES.forEach((l,i)=>{if(l.trim())idx.push(i)});
+ let out;if(ed.length===idx.length){out=LINES.slice();idx.forEach((li,k)=>out[li]=ed[k])}else out=ed;
+ const nv=out.join('\n'),ch=nv!==$('#txt').value;$('#txt').value=nv;LS.s('sm_text',nv);cnt();buildReader();status(ch?'수정한 내용을 저장했습니다.':'바뀐 내용이 없습니다.',null);if(ch)$('#spAll').click()}
+$('#bLive').onclick=()=>{const R=$('#reader');if(R.isContentEditable)return endLive();stop();R.contentEditable='true';$('#bLive').textContent='✔ 수정 완료';status('원고를 눌러 바로 고치세요. 끝나면 "수정 완료"를 누르세요.',null);R.focus()};
+$('#reader').addEventListener('paste',e=>{if(!e.currentTarget.isContentEditable)return;e.preventDefault();document.execCommand('insertText',false,e.clipboardData.getData('text/plain'))});
 // ---------- 낭독 중 문장 수정 ----------
 let ed=0,edWas=false,fixOK=false,pendGo=false;
 function openFix(i){ed=i;mark(i);$('#fixT').value=units[i].t.trim();$('#fixN').textContent=(i+1)+' / '+units.length;$('#fix').classList.remove('hide');fixOK=false;$('#fixMsg').textContent='';$('#ask').classList.add('hide');$('#fixT').focus()}
 function closeFix(){$('#fix').classList.add('hide')}
-$('#bFix').onclick=()=>{if(!units.length)return;edWas=playing&&!paused;if(edWas)pause();openFix(cur)};
+$('#bFix').onclick=()=>{if(!units.length||$('#reader').isContentEditable)return;edWas=playing&&!paused;if(edWas)pause();openFix(cur)};
 $('#fPrev').onclick=()=>openFix(Math.max(0,ed-1));$('#fNext').onclick=()=>openFix(Math.min(units.length-1,ed+1));
 $('#fCancel').onclick=()=>{closeFix();if(edWas){edWas=false;resume()}};
 function saveFix(go){const u=units[ed],tail=(u.t.match(/\s*$/)||[''])[0],nt=$('#fixT').value.replace(/\s*\n\s*/g,' ').trim(),keep=ed;
@@ -177,7 +184,7 @@ $('#aYes').onclick=async()=>{const m=$('#fixMsg');m.textContent='맞춤법 확�
 $('#spAll').onclick=async()=>{const v=$('#txt').value;if(!v.trim())return;if(!confirm('맞춤법을 확인해서 저장할까요?\n(전체 원고를 교정해 반영합니다. 긴 원고는 시간이 걸립니다.)'))return;
  const b=$('#spAll');b.disabled=true;try{REP=[];const out=[];let buf=[],n=0;const flush=async()=>{if(!buf.length)return;const o=buf.join('\n'),c=await spell(o);out.push(c.split('\n').length===buf.length?c:o);buf=[];n=0};
   for(const l of v.replace(/\r/g,'').split('\n')){if(n+l.length>1200){await flush();status('맞춤법 확인 중… '+out.length+'묶음 완료',null)}buf.push(l);n+=l.length}await flush();
-  $('#txt').value=out.join('\n');LS.s('sm_text',$('#txt').value);cnt();status('맞춤법을 확인해서 저장했습니다. '+([...new Set(REP)].slice(0,8).join(', '))+(S.akey.trim()?'':' (기본 규칙만 적용)'),null)}catch(e){status('맞춤법 확인 실패: '+e.message,null)}b.disabled=false};
+  $('#txt').value=out.join('\n');LS.s('sm_text',$('#txt').value);cnt();if(!$('#rdV').classList.contains('hide'))buildReader();status('맞춤법을 확인해서 저장했습니다. '+([...new Set(REP)].slice(0,8).join(', '))+(S.akey.trim()?'':' (기본 규칙만 적용)'),null)}catch(e){status('맞춤법 확인 실패: '+e.message,null)}b.disabled=false};
 $('#bPrev').onclick=()=>{const i=Math.max(0,cur-1);playing?play(i):mark(i)};
 $('#bNext').onclick=()=>{const i=Math.min(units.length-1,cur+1);playing?play(i):mark(i)};
 </script></body></html>
