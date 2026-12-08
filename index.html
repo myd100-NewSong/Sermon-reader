@@ -113,7 +113,6 @@ textarea{width:100%;resize:vertical}
   font-family:"Gowun Dodum","Noto Sans KR",sans-serif;
   box-shadow:var(--shadow);background:var(--card);
 }
-#dict{min-height:82px;font-size:13.5px;line-height:1.5}
 
 button{
   font:inherit;font-size:14px;font-weight:600;
@@ -219,7 +218,7 @@ button.active.paused-btn{background:var(--warn);border-color:var(--warn);color:#
 <main>
   <details id="set" class="card">
     <summary>
-      <span>⚙ 설정 · 발음 사전</span>
+      <span>⚙ 설정</span>
       <span class="sum-btn"><span class="closed-txt">열기 ▾</span><span class="open-txt">닫기 ▴</span></span>
     </summary>
     <div class="set-grid">
@@ -323,16 +322,13 @@ button.active.paused-btn{background:var(--warn);border-color:var(--warn);color:#
       </div>
 
       <div class="set-box">
-        <div class="set-title">발음 교정 사전 · 기타</div>
-        <label>발음 교정 사전 <span class="small">(한 줄에 하나: 화면 글자=읽는 발음 · 예: 룻기=루끼)</span>
-          <textarea id="dict" spellcheck="false"></textarea>
-        </label>
-        <div class="row" style="margin-top:10px">
+        <div class="set-title">기타 설정</div>
+        <div class="row">
           <label style="flex:1 1 100%">모델 서버 주소 직접 지정 (선택)
             <input id="base" type="text" placeholder="비워두면 Hugging Face 자동 연결">
           </label>
         </div>
-        <div class="small" style="margin-top:6px">iPhone에서는 무음 스위치를 꺼야 Supertonic 소리가 재생됩니다.</div>
+        <div class="small" style="margin-top:6px">iPhone에서는 무음 스위치를 꺼야 Supertonic 소리가 재생됩니다. 성경 구절 약어(예: 요3:16)는 자동으로 풀어서 읽습니다.</div>
       </div>
 
       <div class="set-footer">
@@ -401,7 +397,7 @@ const LS={
 
 const S=Object.assign({
   engine:IOS?'web':'st',voice:'M2',steps:'5',wvoice:'',
-  speed:1,gap:150,size:20,dict:'룻기=루끼',base:'',hlMode:'para'
+  speed:1,gap:150,size:20,base:'',hlMode:'para'
 },LS.g('sm_set',{}));
 
 if(!S._v31){S.gap=150;S.hlMode='para';S._v31=1;LS.s('sm_set',S)}
@@ -587,18 +583,8 @@ $('#qPreset').onchange=e=>{
   e.target.blur();
 };
 
-// ---------- 설정 UI & 발음 사전 컴파일 ----------
+// ---------- 설정 UI ----------
 for(const k of ['engine','voice','steps','speed','gap','size','base'])$('#'+k).value=S[k];
-$('#dict').value=S.dict;
-
-let compiledDict=[];
-function compileDict(){
-  compiledDict=S.dict.split('\n').map(l=>l.trim())
-    .filter(l=>l&&!l.startsWith('#')&&l.includes('='))
-    .map(l=>{const i=l.indexOf('=');return[l.slice(0,i).trim(),l.slice(i+1).trim()]})
-    .filter(x=>x[0]).sort((a,b)=>b[0].length-a[0].length);
-}
-compileDict();
 
 function updateCount(){
   const len=$('#txt').value.length;
@@ -655,10 +641,9 @@ function applySermonPreset(fromReader=false){
   else status('설교·낭독 톤(M2 · 1.10x · 쉼 150ms) 적용됨');
 }
 
-for(const k of ['engine','voice','steps','speed','gap','size','base','dict']){
+for(const k of ['engine','voice','steps','speed','gap','size','base']){
   $('#'+k).addEventListener('input',e=>{
     S[k]=e.target.value;save();flash();
-    if(k==='dict')compileDict();
     if(k==='base')resetEngine();
     applyUI();
     if(k!=='size'&&k!=='gap')cache.clear();
@@ -813,15 +798,53 @@ $('#bEdit').onclick=()=>{
   stop();show(false);
 };
 
-// ---------- 발음 사전 & 고유어 수사 ----------
+// ---------- 성경 66권 구절 읽기 변환 & 고유어 수사 ----------
+const BIBLE_BOOKS=[
+  ['창','창세기'],['출','출애굽기'],['레','레위기'],['민','민수기'],['신','신명기'],
+  ['수','여호수아'],['삿','사사기'],['룻','룻기'],['삼상','사무엘상'],['삼하','사무엘하'],
+  ['왕상','열왕기상'],['왕하','열왕기하'],['대상','역대상'],['대하','역대하'],['스','에스라'],
+  ['느','느헤미야'],['에','에스더'],['욥','욥기'],['시','시편'],['잠','잠언'],
+  ['전','전도서'],['아','아가'],['사','이사야'],['렘','예레미야'],['애','예레미야 애가'],
+  ['겔','에스겔'],['단','다니엘'],['호','호세아'],['욜','요엘'],['암','아모스'],
+  ['옵','오바댜'],['욘','요나'],['미','미가'],['나','나훔'],['합','하박국'],
+  ['습','스바냐'],['학','학개'],['슥','스가랴'],['말','말라기'],
+  ['마','마태복음'],['막','마가복음'],['눅','누가복음'],['요','요한복음'],['행','사도행전'],
+  ['롬','로마서'],['고전','고린도전서'],['고후','고린도후서'],['갈','갈라디아서'],['엡','에베소서'],
+  ['빌','빌립보서'],['골','골로새서'],['살전','데살로니가전서'],['살후','데살로니가후서'],['딤전','디모데전서'],
+  ['딤후','디모데후서'],['딛','디도서'],['몬','빌레몬서'],['히','히브리서'],['약','야고보서'],
+  ['벧전','베드로전서'],['벧후','베드로후서'],['요일','요한일서'],['요이','요한이서'],['요삼','요한삼서'],
+  ['유','유다서'],['계','요한계시록']
+];
+const BIBLE_MAP={'예레미야애가':'예레미야 애가'};
+for(const[abbr,full]of BIBLE_BOOKS){BIBLE_MAP[abbr]=full;BIBLE_MAP[full]=full}
+const B_ALL=Object.keys(BIBLE_MAP).sort((a,b)=>b.length-a.length);
+const B_LONG=B_ALL.filter(k=>k.length>=2);
+const B_SHORT=B_ALL.filter(k=>k.length===1);
+const B_PRE='(^|[\\s(\\[\\"\'‘“「『<,;·•])';
+const BIBLE_RE1=new RegExp(B_PRE+'('+B_ALL.join('|')+')\\s*(\\d+)\\s*:\\s*(\\d+)(?:\\s*[-~–—]\\s*(?:(\\d+)\\s*:\\s*)?(\\d+))?(?:\\s*,\\s*(\\d+)(?![0-9가-힣]))?(?:\\s*절)?','g');
+const BIBLE_RE2_LONG=new RegExp(B_PRE+'('+B_LONG.join('|')+')\\s*(\\d+)\\s*(장|편)','g');
+const BIBLE_RE2_SHORT=new RegExp(B_PRE+'('+B_SHORT.join('|')+')(\\d+)(장|편)','g');
+
+function bible(t){
+  t=t.replace(BIBLE_RE1,(m,pre,bk,ch1,v1,ch2,v2,vEx)=>{
+    const full=BIBLE_MAP[bk],u=full==='시편'?'편':'장';
+    let out=pre+full+' '+ch1+u+' '+v1+'절';
+    if(v2)out+='에서 '+(ch2?ch2+u+' ':'')+v2+'절';
+    if(vEx)out+=', '+vEx+'절';
+    return out;
+  });
+  t=t.replace(BIBLE_RE2_LONG,(m,pre,bk,ch,u)=>pre+BIBLE_MAP[bk]+' '+ch+(BIBLE_MAP[bk]==='시편'?'편':u));
+  t=t.replace(BIBLE_RE2_SHORT,(m,pre,bk,ch,u)=>pre+BIBLE_MAP[bk]+' '+ch+(BIBLE_MAP[bk]==='시편'?'편':u));
+  return t;
+}
+
 const N1=['','한','두','세','네','다섯','여섯','일곱','여덟','아홉'],
       N10=['','열','스물','서른','마흔','쉰','예순','일흔','여든','아흔'],
       CNT='가지|명|개|사람|마리|곳|권|살|시간|차례|군데|그루|송이|켤레|바퀴|가정|형제|제자',
       NUM_RE=new RegExp('(^|[^0-9])([1-9][0-9]?)(?![0-9])\\s*(?=(?:'+CNT+'))','g');
 function nat(n){return n===20?'스무':N10[Math.floor(n/10)]+N1[n%10]}
 function pron(t){
-  for(const[a,b]of compiledDict)t=t.split(a).join(b);
-  return t.replace(NUM_RE,(m,p,d)=>p+nat(+d)+' ');
+  return bible(t).replace(NUM_RE,(m,p,d)=>p+nat(+d)+' ');
 }
 
 const ST_MAX=160;
